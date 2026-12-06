@@ -61,23 +61,26 @@ object WearApiClient {
     }
 
     /**
-     * 访问 i.pximg.net 图片的客户端。
+     * 进程内共用的图片客户端。
      *
-     * 必须携带 `Referer: https://www.pixiv.net/`，否则服务端返回 403。
+     * 必须是单例：当图片加载器的 `httpClient` lambda 每次请求都新建
+     * HttpClient 时，每张图都会新建连接池与线程池，旧连接迟迟不释放，
+     * 表现为「前一两张图能加载，之后一直转圈」。
      */
-    fun createImage(): HttpClient = HttpClient(OkHttp) {
-        expectSuccess = false
-
-        install(HttpTimeout) {
-            requestTimeoutMillis = 30_000
-            connectTimeoutMillis = 30_000
-            socketTimeoutMillis = 30_000
-        }
-
-        defaultRequest {
-            headers.append(HttpHeaders.Referrer, "https://www.pixiv.net/")
+    private val imageClient: HttpClient by lazy {
+        // 与 App API 客户端共用同一套并发上限配置，避免 i.pximg.net 的并发被默认值卡住。
+        baseClient {
+            // 必须携带 Referer，否则 i.pximg.net 返回 403。
+            defaultRequest {
+                headers.append(HttpHeaders.Referrer, "https://www.pixiv.net/")
+            }
         }
     }
+
+    /**
+     * 访问 i.pximg.net 图片的客户端，全进程共用一个实例。
+     */
+    fun createImage(): HttpClient = imageClient
 
     private fun baseClient(
         extraConfig: HttpClientConfig<*>.() -> Unit = {},

@@ -63,6 +63,14 @@ class WearTokenStore(private val context: Context) {
     suspend fun currentUserId(): String? =
         context.authDataStore.data.first()[userIdKey]?.takeIf { it.isNotEmpty() }
 
+    /**
+     * 读取当前账号 userId；旧版本登录未保存时返回 `"me"`。
+     *
+     * Pixiv 的 `user_id=me` 会解析为令牌对应的账号，
+     * 可直接用于兼容没有存储 userId 的旧登录状态。
+     */
+    suspend fun currentUserIdOrMe(): String = currentUserId() ?: "me"
+
     /** 保存账号 userId。 */
     suspend fun saveUserId(userId: String) {
         if (userId.isEmpty()) return

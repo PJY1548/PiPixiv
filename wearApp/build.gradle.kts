@@ -47,6 +47,13 @@ android {
             excludes.add("/META-INF/{AL2.0,LGPL2.1}")
         }
     }
+
+    testOptions {
+        unitTests {
+            // 测试只覆盖纯逻辑（URL 游标解析、设置序列化、画质映射），不依赖 Android 框架。
+            isReturnDefaultValues = true
+        }
+    }
 }
 
 dependencies {
@@ -57,6 +64,8 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
+    // Material 3 Expressive 的真形状变形（RoundedPolygon + Morph）。
+    implementation(libs.androidx.graphics.shapes)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.wear)
@@ -69,6 +78,9 @@ dependencies {
     implementation(libs.compose.material.icons.extended)
     // 页面导航与 ViewModel 绑定
     implementation(libs.androidx.navigation.compose)
+    // Tiles 磁贴：「今日推荐」无需进入应用就能浏览。
+    implementation(libs.wear.tiles.lib)
+    implementation(libs.wear.protolayout.material3.lib)
     // 预览与布局检查工具，仅 debug 构建包含。
     debugImplementation(libs.compose.ui.tooling)
 
@@ -91,4 +103,12 @@ dependencies {
     // 协程
     implementation(platform(libs.kotlinx.coroutines.bom))
     implementation(libs.kotlinx.coroutines.android)
+
+    // 单元测试：与项目其他模块保持一致，统一使用 kotlin-test。
+    // Android 应用模块的单元测试由 JUnit4 runner 执行，必须先引 kotlin-test-junit，
+    // 只加 kotlin("test") 会导致 kotlin.test.Test 等注解在编译期无法解析。
+    testImplementation(kotlin("test"))
+    testImplementation(kotlin("test-junit"))
+    testImplementation(platform(libs.kotlinx.coroutines.bom))
+    testImplementation(libs.kotlinx.coroutines.test)
 }
