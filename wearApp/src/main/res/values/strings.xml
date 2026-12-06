@@ -1,11 +1,114 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="wear_app_name">PiPixiv</string>
-    <string name="home_title">推荐</string>
-    <string name="login">登录 Pixiv</string>
+
+    <!-- 通用操作 -->
+    <string name="action_retry">重试</string>
+    <string name="action_search">搜索</string>
+    <string name="action_browse">浏览</string>
+    <string name="action_bookmark">收藏</string>
+    <string name="action_bookmarked">已收藏</string>
+    <string name="action_previous_page">上一页</string>
+    <string name="action_next_page">下一页</string>
+
+    <!-- 错误提示 -->
     <string name="error_network">网络异常，请稍后重试</string>
     <string name="error_token_expired">登录已过期，请重新登录</string>
-    <string name="action_retry">重试</string>
-    <string name="action_bookmark">收藏</string>
+    <string name="error_load_failed">加载失败，请重试</string>
+    <string name="error_no_browser">未找到可用的浏览器</string>
+
+    <!-- 首页分类 -->
+    <string name="home_title">推荐</string>
+    <string name="category_recommend">推荐</string>
+    <string name="category_new">新作</string>
+    <string name="category_following">关注</string>
+    <string name="category_manga">漫画</string>
+    <string name="category_ranking_day">日榜</string>
+    <string name="category_ranking_week">周榜</string>
+    <string name="category_ranking_month">月榜</string>
+
+    <!-- 登录 -->
+    <string name="login">登录 Pixiv</string>
+    <string name="login_in_progress">正在登录…</string>
+    <string name="login_step_one">第一步：获取授权链接并复制，在手机或电脑上打开完成授权。</string>
+    <string name="login_generate_link">获取授权链接</string>
+    <string name="login_regenerate_link">重新获取链接</string>
+    <!-- 含回调地址示例，整体不参与翻译占位符替换。 -->
+    <string name="login_step_two">第二步：授权后页面会停在 post-redirect，不会自动跳回。请在浏览器控制台（F12）里找到 pixiv://account/login?code=… 的地址，复制后粘贴到下面。</string>
+    <string name="login_submit">完成登录</string>
+    <string name="login_open_browser">浏览器授权（如果您的设备支持回调，可以选择这一项）</string>
+    <string name="login_clip_label">授权链接</string>
+    <string name="login_copied">已复制，发送到其他设备打开</string>
+    <string name="login_copy_link">复制授权链接</string>
+    <string name="login_paste">从剪贴板粘贴</string>
+    <string name="login_repaste">重新粘贴</string>
+    <string name="login_missing_code">这段文字里没有找到 code，请粘贴完整回调地址</string>
+
+    <!-- 详情页 -->
     <string name="detail_loading">加载中</string>
+    <string name="detail_save_image">保存图片</string>
+    <string name="detail_saving">正在保存…</string>
+    <string name="detail_saved">已保存到 %1$s</string>
+    <string name="detail_save_failed">保存失败，请重试</string>
+    <string name="detail_views_and_bookmarks">%1$s 浏览 · %2$s 收藏</string>
+    <string name="detail_related">相关作品</string>
+    <string name="count_ten_thousand">%1$s万</string>
+    <string name="count_hundred_million">%1$s亿</string>
+
+    <!-- 搜索 -->
+    <string name="search_hint">关键词</string>
+    <string name="search_trending_tags">热门标签</string>
+    <string name="search_sort_newest">最新</string>
+    <string name="search_sort_oldest">最旧</string>
+    <string name="search_sort_popular">热门</string>
+    <string name="search_expand_sort">展开排序</string>
+    <string name="search_collapse_sort">收起排序</string>
+    <string name="search_target">搜索范围</string>
+    <string name="search_target_tags">只搜标签</string>
+    <string name="search_target_title_caption">搜标题和简介</string>
+    <string name="search_target_keyword">全字段</string>
+
+    <!-- 收藏 -->
+    <string name="bookmark_public">公开收藏</string>
+    <string name="bookmark_private">私密收藏</string>
+    <string name="bookmark_empty_public">还没有公开收藏</string>
+    <string name="bookmark_empty_private">还没有私密收藏</string>
+
+    <!-- 我的 -->
+    <string name="profile_title">我的</string>
+    <string name="profile_clear_cache">清除图片缓存</string>
+    <string name="profile_cache_cleared">已清除 %1$s MB</string>
+    <string name="profile_cache_empty">缓存已是空的</string>
+
+    <!-- 画师主页 -->
+    <string name="user_no_illusts">暂无作品</string>
+
+    <!-- 设置 -->
+    <string name="settings_title">设置 (beta)</string>
+    <string name="settings_section_appearance">外观</string>
+    <string name="settings_theme_color">主题色</string>
+    <string name="theme_default">默认</string>
+    <string name="theme_dynamic">跟随系统</string>
+    <string name="theme_pixiv">Pixiv 蓝</string>
+    <string name="theme_orange">橙</string>
+    <string name="theme_pink">洋红</string>
+    <string name="theme_purple">紫</string>
+    <string name="settings_section_image">图片</string>
+    <string name="settings_image_quality">画质</string>
+    <string name="settings_quality_low">低</string>
+    <string name="settings_quality_medium">中</string>
+    <string name="settings_quality_high">高</string>
+    <string name="settings_section_search">搜索</string>
+    <string name="settings_section_display">显示</string>
+    <string name="settings_show_stats">显示浏览/收藏数</string>
+    <string name="settings_section_bookmark">收藏</string>
+    <string name="settings_default_restrict">默认可见性</string>
+    <string name="settings_restrict_public">公开</string>
+    <string name="settings_restrict_private">私密</string>
+    <string name="settings_section_animation">动效</string>
+    <string name="settings_animations">启用动效</string>
+
+    <!-- 磁贴 -->
+    <string name="tile_recommend_label">今日推荐</string>
+    <string name="tile_open_app">打开应用</string>
 </resources>

@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_app_name">PiPixiv</string>
+
+    <!-- Actions -->
+    <string name="action_retry">Retry</string>
+    <string name="action_search">Search</string>
+    <string name="action_browse">Browse</string>
+    <string name="action_bookmark">Bookmark</string>
+    <string name="action_bookmarked">Bookmarked</string>
+    <string name="action_previous_page">Previous</string>
+    <string name="action_next_page">Next</string>
+
+    <!-- Errors -->
+    <string name="error_network">Network error, please try again later</string>
+    <string name="error_token_expired">Session expired, please sign in again</string>
+    <string name="error_load_failed">Failed to load, please retry</string>
+    <string name="error_no_browser">No browser available</string>
+
+    <!-- Home categories -->
+    <string name="home_title">Recommended</string>
+    <string name="category_recommend">Recommended</string>
+    <string name="category_new">New</string>
+    <string name="category_following">Following</string>
+    <string name="category_manga">Manga</string>
+    <string name="category_ranking_day">Daily</string>
+    <string name="category_ranking_week">Weekly</string>
+    <string name="category_ranking_month">Monthly</string>
+
+    <!-- Login -->
+    <string name="login">Sign in to Pixiv</string>
+    <string name="login_in_progress">Signing in…</string>
+    <string name="login_step_one">Step 1: Get the authorization link and copy it, then open it on your phone or computer to authorize.</string>
+    <string name="login_generate_link">Get authorization link</string>
+    <string name="login_regenerate_link">Get a new link</string>
+    <string name="login_step_two">Step 2: After authorizing, the page stops at post-redirect and will not return automatically. Find the pixiv://account/login?code=… address in the browser console (F12), copy it and paste it below.</string>
+    <string name="login_submit">Finish signing in</string>
+    <string name="login_open_browser">Authorize in browser (choose this if your device supports callbacks)</string>
+    <string name="login_clip_label">Authorization link</string>
+    <string name="login_copied">Copied, open it on another device</string>
+    <string name="login_copy_link">Copy authorization link</string>
+    <string name="login_paste">Paste from clipboard</string>
+    <string name="login_repaste">Paste again</string>
+    <string name="login_missing_code">No code found in this text, please paste the full callback URL</string>
+
+    <!-- Detail -->
+    <string name="detail_loading">Loading</string>
+    <string name="detail_save_image">Save image</string>
+    <string name="detail_saving">Saving…</string>
+    <string name="detail_saved">Saved to %1$s</string>
+    <string name="detail_save_failed">Failed to save, please retry</string>
+    <string name="detail_views_and_bookmarks">%1$s views · %2$s bookmarks</string>
+    <string name="detail_related">Related works</string>
+    <string name="count_ten_thousand">%1$sK</string>
+    <string name="count_hundred_million">%1$sM</string>
+
+    <!-- Search -->
+    <string name="search_hint">Keyword</string>
+    <string name="search_trending_tags">Trending tags</string>
+    <string name="search_sort_newest">Newest</string>
+    <string name="search_sort_oldest">Oldest</string>
+    <string name="search_sort_popular">Popular</string>
+    <string name="search_expand_sort">Expand sorting</string>
+    <string name="search_collapse_sort">Collapse sorting</string>
+    <string name="search_target">Search scope</string>
+    <string name="search_target_tags">Tags only</string>
+    <string name="search_target_title_caption">Title &amp; caption</string>
+    <string name="search_target_keyword">All fields</string>
+
+    <!-- Bookmarks -->
+    <string name="bookmark_public">Public bookmarks</string>
+    <string name="bookmark_private">Private bookmarks</string>
+    <string name="bookmark_empty_public">No public bookmarks yet</string>
+    <string name="bookmark_empty_private">No private bookmarks yet</string>
+
+    <!-- Profile -->
+    <string name="profile_title">Me</string>
+    <string name="profile_clear_cache">Clear image cache</string>
+    <string name="profile_cache_cleared">Cleared %1$s MB</string>
+    <string name="profile_cache_empty">Cache is already empty</string>
+
+    <!-- Artist page -->
+    <string name="user_no_illusts">No works yet</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings (beta)</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme_color">Theme color</string>
+    <string name="theme_default">Default</string>
+    <string name="theme_dynamic">System</string>
+    <string name="theme_pixiv">Pixiv blue</string>
+    <string name="theme_orange">Orange</string>
+    <string name="theme_pink">Magenta</string>
+    <string name="theme_purple">Purple</string>
+    <string name="settings_section_image">Images</string>
+    <string name="settings_image_quality">Quality</string>
+    <string name="settings_quality_low">Low</string>
+    <string name="settings_quality_medium">Medium</string>
+    <string name="settings_quality_high">High</string>
+    <string name="settings_section_search">Search</string>
+    <string name="settings_section_display">Display</string>
+    <string name="settings_show_stats">Show view/bookmark counts</string>
+    <string name="settings_section_bookmark">Bookmarks</string>
+    <string name="settings_default_restrict">Default visibility</string>
+    <string name="settings_restrict_public">Public</string>
+    <string name="settings_restrict_private">Private</string>
+    <string name="settings_section_animation">Motion</string>
+    <string name="settings_animations">Enable motion</string>
+
+    <!-- Tile -->
+    <string name="tile_recommend_label">Today\'s pick</string>
+    <string name="tile_open_app">Open app</string>
+</resources>

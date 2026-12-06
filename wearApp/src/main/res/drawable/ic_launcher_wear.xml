@@ -1,21 +1,86 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  手表端启动图标：圆形的 Pixiv 品牌色底 + 简化 "P" 字形。
-  使用矢量图避免为多种屏幕密度打包位图。
+  手表端启动图标：橙 → 洋红 → 紫的渐变圆角方形底 + 白色手写体「P」。
+
+  几何数据不是手画的：对原始 967x967 素材做 alpha 轮廓追踪得到真实多边形
+  （外轮廓 46 点、内孔 26 点），再用 RDP 简化后按 48/967 归一化到 48x48 视口。
+  这样笔锋、粗细渐变和开口环都和素材一致。
+
+  圆角之外不绘制任何内容：vector 的未绘制区域天然透明，
+  图标铺在浅色或深色底上都只显示圆角轮廓，不会出现白方块。
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="48dp"
     android:height="48dp"
     android:viewportWidth="48"
     android:viewportHeight="48">
 
-    <!-- 圆形底色 -->
-    <path
-        android:fillColor="#0096FA"
-        android:pathData="M24,24m-24,0a24,24 0,1 1,48 0a24,24 0,1 1,-48 0" />
+    <!-- 渐变圆角方形底，圆角 9.3 约等于边长的 19.4%。 -->
+    <path android:pathData="M9.3,0h29.4a9.3,9.3 0 0 1,9.3 9.3v29.4a9.3,9.3 0 0 1,-9.3 9.3h-29.4a9.3,9.3 0 0 1,-9.3 -9.3v-29.4a9.3,9.3 0 0 1,9.3 -9.3z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="48"
+                android:endY="48"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item
+                    android:color="#FE7F08"
+                    android:offset="0" />
+                <item
+                    android:color="#FB4A2A"
+                    android:offset="0.18" />
+                <item
+                    android:color="#FB1163"
+                    android:offset="0.36" />
+                <item
+                    android:color="#FA0A84"
+                    android:offset="0.5" />
+                <item
+                    android:color="#E510A8"
+                    android:offset="0.62" />
+                <item
+                    android:color="#C41CC8"
+                    android:offset="0.76" />
+                <item
+                    android:color="#AE2EF4"
+                    android:offset="0.88" />
+                <item
+                    android:color="#9A33FA"
+                    android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
 
-    <!-- 字母 P -->
+    <!--
+      「P」：外轮廓顺时针，内孔逆时针，evenOdd 自动挖空。
+      左下的飞白与主体连成一笔，所以只有两条子路径。
+    -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M17,11h10.5c5.2,0 8.5,3.1 8.5,7.9c0,4.9 -3.4,8.1 -8.6,8.1h-4.6V37H17V11zM22.8,22.7h4.1c2.5,0 4,-1.5 4,-3.8c0,-2.3 -1.5,-3.7 -4,-3.7h-4.1v7.5z" />
+        android:fillType="evenOdd"
+        android:pathData="M28.19,12.16
+            L31.42,12.31 L34.45,13.01 L36.78,14.10 L37.87,14.89
+            L38.77,15.78 L39.96,17.72 L40.55,20.15 L40.45,22.54
+            L39.51,25.37 L38.12,27.55 L36.83,28.89 L34.90,30.33
+            L33.60,31.02 L31.12,31.97 L28.99,32.51 L20.20,34.10
+            L20.10,37.18 L19.90,37.82 L19.31,38.77 L18.37,39.51
+            L17.37,39.86 L16.48,39.91 L15.44,39.66 L14.69,39.26
+            L14.05,38.62 L13.55,37.72 L13.35,36.88 L13.35,21.84
+            L13.60,20.60 L14.30,19.31 L14.00,19.36 L12.31,20.60
+            L9.48,23.18 L8.89,23.18 L8.44,22.73 L8.34,21.49
+            L8.54,20.95 L9.33,19.71 L11.02,18.12 L13.30,16.58
+            L15.78,15.29 L18.71,14.10 L21.54,13.20 L24.77,12.51
+            L28.19,12.16
+            Z
+            M25.76,15.64
+            L21.49,16.28 L17.62,17.62 L17.87,17.97 L18.61,17.92
+            L18.66,18.07 L19.01,18.07 L19.06,18.27 L20.00,18.27
+            L20.10,18.56 L20.25,29.29 L21.94,28.64 L26.75,27.45
+            L29.63,26.46 L31.22,25.61 L32.22,24.87 L33.41,23.58
+            L34.05,22.39 L34.35,21.10 L34.20,19.61 L33.56,18.27
+            L32.66,17.32 L31.42,16.53 L29.73,15.93 L27.70,15.64
+            L25.76,15.64
+            Z" />
 </vector>
