@@ -66,16 +66,25 @@ class WearIllustRepository(
                     parameter("filter", "for_android")
                     parameter("offset", offset)
                 }.requireSuccess().body<WearIllustListResponse>().illusts
+                    // 新作接口没有 medium 尺寸，补上用于列表的缩略图。
+                    .map { it.copy(imageUrls = it.imageUrls.withListFallback(it.metaPages)) }
 
                 HomeCategory.Following -> client.get("v2/illust/follow") {
                     parameter("restrict", "public")
                     parameter("offset", offset)
                 }.requireSuccess().body<WearIllustListResponse>().illusts
+                    .map { it.copy(imageUrls = it.imageUrls.withListFallback(it.metaPages)) }
 
                 HomeCategory.Manga -> client.get("v1/manga/recommended") {
                     parameter("filter", "for_android")
                     parameter("offset", offset)
                 }.requireSuccess().body<WearIllustListResponse>().illusts
+
+                // 三个榜单分类共用同一接口，只是 mode 不同。
+                HomeCategory.RankingDay,
+                HomeCategory.RankingWeek,
+                HomeCategory.RankingMonth,
+                -> getRankingDirect(category.rankingMode.orEmpty(), offset)
             }
         }
 
@@ -86,24 +95,37 @@ class WearIllustRepository(
             parameter("offset", offset)
         }.requireSuccess().body<WearIllustListResponse>().illusts
 
+    /** 内部分页用的榜单请求，复用同一个接口，不重复做令牌重试包装。 */
+    private suspend fun getRankingDirect(mode: String, offset: Int): List<WearIllust> = client
+        .get("v1/illust/ranking") {
+            parameter("mode", mode)
+            parameter("filter", "for_android")
+            parameter("offset", offset)
+        }.requireSuccess().body<WearIllustListResponse>().illusts
+        .map { it.copy(imageUrls = it.imageUrls.withListFallback(it.metaPages)) }
+
     /**
      * 按关键词搜索作品。
      *
      * @param word 搜索词。
      * @param sort 排序方式（date_desc / date_asc / popular_desc）。
+     * @param searchTarget 搜索范围。历史实现写死 `partial_match_for_tags`，
+     *   只按标签命中，标题里有关键词的作品搜不到，因此改为可配置。
      */
     suspend fun searchIllust(
         word: String,
         sort: String = "date_desc",
+        searchTarget: SearchTarget = SearchTarget.Keyword,
         offset: Int = 0,
     ): List<WearIllust> = withTokenRetry {
         client.get("v1/search/illust") {
             parameter("word", word)
             parameter("sort", sort)
-            parameter("search_target", "partial_match_for_tags")
+            parameter("search_target", searchTarget.apiValue)
             parameter("filter", "for_android")
             parameter("offset", offset)
         }.requireSuccess().body<WearIllustListResponse>().illusts
+            .map { it.copy(imageUrls = it.imageUrls.withListFallback(it.metaPages)) }
     }
 
     /** 按标签搜索（等价于把标签名当作关键词）。 */
@@ -131,6 +153,7 @@ class WearIllustRepository(
             parameter("illust_id", illustId)
             parameter("filter", "for_android")
         }.requireSuccess().body<WearIllustListResponse>().illusts
+            .map { it.copy(imageUrls = it.imageUrls.withListFallback(it.metaPages)) }
     }
 
     /** 获取插画详情。 */
@@ -142,49 +165,100 @@ class WearIllustRepository(
     }
 
     /**
+     * 获取收藏列表。
+     *
+     * 注意：收藏接口用 `max_bookmark_id` 翻页，**不是 `offset`**。
+     * 传 `offset` 会被服务端静默忽略，结果就是永远只能看到第一页。
+     *
+     * @param restrict 收藏可见性（public / private）。
+     * @param maxBookmarkId 上一次响应里的 [WearIllustListResponse#nextBookmarkId]，首屏传 null。
+     */
+    suspend fun getBookmarks(
+        restrict: String = BookmarkRestrict.Public.value,
+        maxBookmarkId: Long? = null,
+    ): WearIllustListResponse = withTokenRetry {
+        val userId = tokenStore.currentUserIdOrMe()
+        client.get("v1/user/bookmarks/illust") {
+            parameter("user_id", userId)
+            parameter("restrict", restrict)
+            parameter("filter", "for_android")
+            maxBookmarkId?.let { parameter("max_bookmark_id", it) }
+        }.requireSuccess().body<WearIllustListResponse>()
+    }
+
+    /**
+     * 获取指定画师的作品列表。
+     *
+     * @param userId 画师用户 ID。
+     */
+    suspend fun getUserIllusts(userId: Long, offset: Int = 0): List<WearIllust> = withTokenRetry {
+        client.get("v1/user/illusts") {
+            parameter("user_id", userId)
+            parameter("type", "illust")
+            parameter("filter", "for_android")
+            parameter("offset", offset)
+        }.requireSuccess().body<WearIllustListResponse>().illusts
+            .map { it.copy(imageUrls = it.imageUrls.withListFallback(it.metaPages)) }
+    }
+
+    /**
+     * 获取插画排行榜。
+     *
+     * @param mode 榜单类型：day / week / month。
+     */
+    suspend fun getRanking(mode: String, offset: Int = 0): List<WearIllust> = withTokenRetry {
+        client.get("v1/illust/ranking") {
+            parameter("mode", mode)
+            parameter("filter", "for_android")
+            parameter("offset", offset)
+        }.requireSuccess().body<WearIllustListResponse>().illusts
+            .map { it.copy(imageUrls = it.imageUrls.withListFallback(it.metaPages)) }
+    }
+
+    /**
      * 切换收藏状态，返回操作后的收藏状态。
      *
      * Pixiv 的收藏接口要求 form body，不能用 query 参数。
+     *
+     * @param restrict 新增收藏时的可见性，已收藏时忽略。
      */
-    suspend fun toggleBookmark(illustId: Long, currentlyBookmarked: Boolean): Boolean =
-        withTokenRetry {
-            val path = if (currentlyBookmarked) {
-                "v1/illust/bookmark/delete"
-            } else {
-                "v2/illust/bookmark/add"
-            }
-            client.submitForm(
-                url = Constants.PIXIV_API_BASE_URL + path,
-                formParameters = Parameters.build {
-                    append("illust_id", illustId.toString())
-                    if (!currentlyBookmarked) {
-                        append("restrict", "public")
-                    }
-                },
-            ).requireSuccess()
-            !currentlyBookmarked
+    suspend fun toggleBookmark(
+        illustId: Long,
+        currentlyBookmarked: Boolean,
+        restrict: String = BookmarkRestrict.Public.value,
+    ): Boolean = withTokenRetry {
+        val path = if (currentlyBookmarked) {
+            "v1/illust/bookmark/delete"
+        } else {
+            "v2/illust/bookmark/add"
         }
+        client.submitForm(
+            url = Constants.PIXIV_API_BASE_URL + path,
+            formParameters = Parameters.build {
+                append("illust_id", illustId.toString())
+                if (!currentlyBookmarked) {
+                    append("restrict", restrict)
+                }
+            },
+        ).requireSuccess()
+        !currentlyBookmarked
+    }
 
-    /** 获取当前登录账号的详细资料。 */
+    /**
+     * 获取当前登录账号的详细资料。
+     *
+     * Pixiv 没有 `v2/user/profile/all` 接口（请求会得到 404），
+     * 正确路径是手机端同样使用的 `v2/user/detail`。
+     * 该接口在 `user.profile_image_urls` 下只返回 `medium`（即 170x170），
+     * 因此头像取值要兼容 `medium` 键，不能只认 `px_170x170`。
+     */
     suspend fun getMyUserDetail(): WearUserDetail = withTokenRetry {
-        val userId = tokenStore.currentUserId()
-            ?: error("缺少账号信息，请重新登录")
+        // 旧版本登录未保存 userId 时用 "me"，由服务端解析为令牌对应的账号。
+        val userId = tokenStore.currentUserIdOrMe()
         client.get("v2/user/detail") {
             parameter("user_id", userId)
             parameter("filter", "for_android")
         }.requireSuccess().body<WearUserDetail>()
-    }
-
-    /** 获取当前账号的收藏列表。 */
-    suspend fun getBookmarks(offset: Int = 0): List<WearIllust> = withTokenRetry {
-        val userId = tokenStore.currentUserId()
-            ?: error("缺少账号信息，请重新登录")
-        client.get("v1/user/bookmarks/illust") {
-            parameter("user_id", userId)
-            parameter("restrict", "public")
-            parameter("filter", "for_android")
-            parameter("offset", offset)
-        }.requireSuccess().body<WearIllustListResponse>().illusts
     }
 
     /**

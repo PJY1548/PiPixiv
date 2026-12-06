@@ -8,13 +8,14 @@ import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.request.crossfade
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.okhttp.OkHttp
-import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.plugins.defaultRequest
-import io.ktor.client.request.header
+import coil3.request.maxBitmapSize
+import coil3.serviceLoaderEnabled
+import coil3.size.Size
 import com.mrl.pixiv.wear.data.WearIllustRepository
+import com.mrl.pixiv.wear.data.WearImageDownloader
+import com.mrl.pixiv.wear.data.WearSettingsRepository
 import com.mrl.pixiv.wear.data.WearTokenStore
+import com.mrl.pixiv.wear.network.WearApiClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,11 +42,21 @@ class WearApplication : Application(), SingletonImageLoader.Factory {
     lateinit var illustRepository: WearIllustRepository
         private set
 
+    /** 用户个性化设置，供各页面与磁贴读取。 */
+    lateinit var settingsRepository: WearSettingsRepository
+        private set
+
+    /** 图片保存到相册，详情页长按触发。 */
+    lateinit var imageDownloader: WearImageDownloader
+        private set
+
     override fun onCreate() {
         super.onCreate()
         instance = this
 
         tokenStore = WearTokenStore(this)
+        settingsRepository = WearSettingsRepository(this)
+        imageDownloader = WearImageDownloader(this)
         authManager = com.mrl.pixiv.wear.auth.PkceAuthManager(tokenStore)
         illustRepository = WearIllustRepository(
             tokenStore = tokenStore,
@@ -64,46 +75,36 @@ class WearApplication : Application(), SingletonImageLoader.Factory {
     /**
      * 配置 Coil：手表内存紧张，使用较小的内存与磁盘缓存。
      *
-     * i.pximg.net 校验 Referer，缺失时一律返回 403，
-     * 因此必须通过自定义 Ktor 客户端注入 Referer 头。
+     * 网络客户端由 [WearApiClient.createImage] 创建并进程内共用：
+     * 若每次请求都新建 HttpClient，就会不断创建新的连接池与线程池，
+     * 旧连接不释放，表现恰好是「前几张图正常，之后一直转圈」。
      */
-    override fun newImageLoader(context: PlatformContext): ImageLoader = ImageLoader.Builder(context)
-        .components {
-            add(
-                KtorNetworkFetcherFactory(
-                    httpClient = {
-                        HttpClient(OkHttp) {
-                            expectSuccess = false
-
-                            install(HttpTimeout) {
-                                requestTimeoutMillis = 30_000
-                                connectTimeoutMillis = 30_000
-                                socketTimeoutMillis = 30_000
-                            }
-
-                            defaultRequest {
-                                header("Referer", "https://www.pixiv.net/")
-                            }
-                        }
-                    },
-                ),
-            )
-        }
-        .memoryCache {
-            MemoryCache.Builder()
-                // 手表可用内存有限，限制在 15% 以内。
-                .maxSizePercent(context, 0.15)
-                .build()
-        }
-        .diskCache {
-            DiskCache.Builder()
-                .directory(cacheDir.resolve("image_cache").toOkioPath())
-                // 磁盘缓存限制 50MB，避免占满手表存储。
-                .maxSizeBytes(50L * 1024 * 1024)
-                .build()
-        }
-        .crossfade(true)
-        .build()
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader.Builder(context)
+            // 所有组件已手工注册，关闭 ServiceLoader 可省去启动期扫描开销。
+            .serviceLoaderEnabled(false)
+            .components {
+                add(KtorNetworkFetcherFactory(httpClient = { WearApiClient.createImage() }))
+            }
+            .memoryCache {
+                MemoryCache.Builder()
+                    // 手表可用内存有限，限制在 10% 以内。
+                    .maxSizePercent(context, 0.10)
+                    .build()
+            }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(cacheDir.resolve("image_cache").toOkioPath())
+                    // 磁盘缓存限制 50MB。私密收藏可见后条目变多，
+                    // 30MB 会很频繁地清理，表现为图片反复重新下载。
+                    .maxSizeBytes(50L * 1024 * 1024)
+                    .build()
+            }
+            .crossfade(true)
+            // 手表屏幕最大也就 480px 左右，没必要按原图分辨率解码。
+            // 这里只做全局上限兜底；实际解码尺寸由设置里的画质档位在请求侧控制。
+            .maxBitmapSize(Size(1024, 1024))
+            .build()
 
     companion object {
         /** 供 Compose 与 ViewModel 获取应用级依赖。 */
