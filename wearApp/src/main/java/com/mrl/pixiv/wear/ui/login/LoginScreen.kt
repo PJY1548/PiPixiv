@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -27,6 +28,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
+import com.mrl.pixiv.wear.R
 import kotlinx.coroutines.launch
 
 /**
@@ -100,7 +102,7 @@ fun LoginContent(
             ) {
                 item {
                     Text(
-                        text = "登录 Pixiv",
+                        text = stringResource(R.string.login),
                         style = MaterialTheme.typography.titleSmall,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth(),
@@ -116,7 +118,7 @@ fun LoginContent(
                         ) {
                             CircularProgressIndicator()
                             Text(
-                                text = "正在登录…",
+                                text = stringResource(R.string.login_in_progress),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
@@ -124,7 +126,7 @@ fun LoginContent(
                 } else {
                     item {
                         Text(
-                            text = "第一步：获取授权链接并复制，在手机或电脑上打开完成授权。",
+                            text = stringResource(R.string.login_step_one),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -135,7 +137,15 @@ fun LoginContent(
                             onClick = onGenerateLink,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(if (uiState.authUrl.isEmpty()) "获取授权链接" else "重新获取链接")
+                            Text(
+                                stringResource(
+                                    if (uiState.authUrl.isEmpty()) {
+                                        R.string.login_generate_link
+                                    } else {
+                                        R.string.login_regenerate_link
+                                    },
+                                ),
+                            )
                         }
                     }
 
@@ -148,9 +158,7 @@ fun LoginContent(
 
                     item {
                         Text(
-                            text = "第二步：授权后页面会停在 post-redirect，不会自动跳回。" +
-                                "请在浏览器控制台（F12）里找到 pixiv://account/login?code=... 的地址，" +
-                                "复制后粘贴到下面。",
+                            text = stringResource(R.string.login_step_two),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -164,7 +172,7 @@ fun LoginContent(
                             enabled = uiState.canSubmit,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("完成登录")
+                            Text(stringResource(R.string.login_submit))
                         }
                     }
 
@@ -176,7 +184,7 @@ fun LoginContent(
                             colors = ButtonDefaults.filledTonalButtonColors(),
                         ) {
                             Text(
-                                text = "浏览器授权（如果您的设备支持回调，可以选择这一项）",
+                                text = stringResource(R.string.login_open_browser),
                                 style = MaterialTheme.typography.bodySmall,
                                 textAlign = TextAlign.Center,
                                 maxLines = 3,
@@ -214,6 +222,8 @@ private fun CopyLinkBlock(
 ) {
     val context = LocalContext.current
     var copied by remember { mutableStateOf(false) }
+    // 在组合阶段取资源，避免在回调里用 LocalContext 取值而错过配置变化。
+    val clipLabel = stringResource(R.string.login_clip_label)
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -223,14 +233,18 @@ private fun CopyLinkBlock(
             onClick = {
                 val clip = context.getSystemService(android.content.ClipboardManager::class.java)
                 clip?.setPrimaryClip(
-                    android.content.ClipData.newPlainText("授权链接", url),
+                    android.content.ClipData.newPlainText(clipLabel, url),
                 )
                 copied = true
             },
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.filledTonalButtonColors(),
         ) {
-            Text(if (copied) "已复制，发送到其他设备打开" else "复制授权链接")
+            Text(
+                stringResource(
+                    if (copied) R.string.login_copied else R.string.login_copy_link,
+                ),
+            )
         }
     }
 }
@@ -260,7 +274,11 @@ private fun PasteButton(
             },
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(if (value.isEmpty()) "从剪贴板粘贴" else "重新粘贴")
+            Text(
+                stringResource(
+                    if (value.isEmpty()) R.string.login_paste else R.string.login_repaste,
+                ),
+            )
         }
 
         if (value.isNotEmpty()) {

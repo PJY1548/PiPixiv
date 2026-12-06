@@ -8,15 +8,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -30,6 +34,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
+import com.mrl.pixiv.wear.R
 import com.mrl.pixiv.wear.data.HomeCategory
 
 /**
@@ -61,7 +66,7 @@ fun CategoryScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = "浏览",
+                            text = stringResource(R.string.action_browse),
                             style = MaterialTheme.typography.titleSmall,
                             textAlign = TextAlign.Center,
                         )
@@ -88,7 +93,7 @@ fun CategoryScreen(
                             },
                             label = {
                                 Text(
-                                    text = category.displayName,
+                                    text = stringResource(category.titleRes),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -111,7 +116,7 @@ fun CategoryScreen(
                         },
                         label = {
                             Text(
-                                text = "搜索",
+                                text = stringResource(R.string.action_search),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -129,4 +134,7 @@ private fun HomeCategory.icon(): ImageVector = when (this) {
     HomeCategory.New -> Icons.Filled.NewReleases
     HomeCategory.Following -> Icons.Filled.Face
     HomeCategory.Manga -> Icons.Filled.MenuBook
+    HomeCategory.RankingDay -> Icons.Filled.TrendingUp
+    HomeCategory.RankingWeek -> Icons.Filled.DateRange
+    HomeCategory.RankingMonth -> Icons.Filled.CalendarMonth
 }

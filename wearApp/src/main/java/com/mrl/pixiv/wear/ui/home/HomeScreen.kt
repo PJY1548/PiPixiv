@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -34,16 +35,20 @@ import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.Card
-import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.TextButton
 import androidx.wear.compose.material3.TimeText
-import coil3.compose.AsyncImage
+import com.mrl.pixiv.wear.R
 import com.mrl.pixiv.wear.data.HomeCategory
 import com.mrl.pixiv.wear.data.WearIllust
+import com.mrl.pixiv.wear.ui.common.LocalAnimationsEnabled
+import com.mrl.pixiv.wear.ui.common.MorphingIndicator
+import com.mrl.pixiv.wear.ui.common.WavyProgressIndicator
+import com.mrl.pixiv.wear.ui.common.WearAsyncImage
 
 /**
  * 首页：纯作品列表。
@@ -57,6 +62,7 @@ fun HomeScreen(
     onIllustClick: (Long) -> Unit,
     onLoginClick: () -> Unit,
     onCategoryClick: () -> Unit,
+    onUserClick: (Long) -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // 用 null 表示「登录态尚未确定」，避免返回页面时先闪一下登录按钮。
@@ -72,6 +78,7 @@ fun HomeScreen(
         onLoadMore = viewModel::loadMore,
         onRetry = { viewModel.refresh() },
         onRefresh = { viewModel.refresh(fromPull = true) },
+        onUserClick = onUserClick,
     )
 }
 
@@ -89,8 +96,11 @@ fun HomeContent(
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    onUserClick: (Long) -> Unit = {},
 ) {
     val listState = rememberScalingLazyListState()
+    // 动效开关：关闭后进度指示器退回静默的标准圈。
+    val animationsEnabled = LocalAnimationsEnabled.current
 
     // AppScaffold 由 HomePagerScreen 统一提供，这里只用 ScreenScaffold。
     ScreenScaffold(
@@ -100,15 +110,17 @@ fun HomeContent(
         when {
             // 登录态未确定时保持加载态，不闪登录按钮。
             isLoggedIn == null -> CenterBox {
-                CircularProgressIndicator()
+                MorphingIndicator(size = 32.dp, animated = animationsEnabled)
             }
 
             isLoggedIn == false -> CenterBox {
-                Button(onClick = onLoginClick) { Text("登录 Pixiv") }
+                Button(onClick = onLoginClick) {
+                    Text(stringResource(R.string.login))
+                }
             }
 
             uiState.isLoading && uiState.illusts.isEmpty() -> CenterBox {
-                CircularProgressIndicator()
+                WavyProgressIndicator(animated = animationsEnabled)
             }
 
             uiState.errorMessage != null && uiState.illusts.isEmpty() -> CenterBox {
@@ -138,7 +150,11 @@ fun HomeContent(
                         items = uiState.illusts,
                         key = { it.id },
                     ) { illust ->
-                        IllustCard(illust = illust, onClick = { onIllustClick(illust.id) })
+                        IllustCard(
+                            illust = illust,
+                            onClick = { onIllustClick(illust.id) },
+                            onUserClick = { onUserClick(illust.user.id) },
+                        )
                     }
 
                     if (uiState.isLoadingMore) {
@@ -147,7 +163,7 @@ fun HomeContent(
                                 modifier = Modifier.fillMaxWidth(),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                MorphingIndicator(animated = animationsEnabled)
                             }
                         }
                     }
@@ -199,7 +215,7 @@ private fun CategoryTitle(
                 modifier = Modifier.size(16.dp),
             )
             Text(
-                text = category.displayName,
+                text = stringResource(category.titleRes),
                 style = MaterialTheme.typography.titleSmall,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -231,6 +247,7 @@ private fun IllustCard(
     illust: WearIllust,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onUserClick: () -> Unit = {},
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -241,8 +258,8 @@ private fun IllustCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            AsyncImage(
-                model = illust.thumbnailUrl,
+            WearAsyncImage(
+                url = illust.listThumbnailUrl,
                 contentDescription = illust.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

@@ -192,6 +192,10 @@ class HomeViewModel(
 
 /**
  * 把异常转换为适合在手表小屏上展示的简短中文提示。
+ *
+ * ViewModel 与工具函数拿不到资源，文案只能硬编码，
+ * 需与 `values/strings.xml` 中的 `error_token_expired` /
+ * `error_network` 保持一致。
  */
 internal fun Throwable.toUserMessage(): String = when (this) {
     is com.mrl.pixiv.wear.data.TokenExpiredException -> "登录已过期，请重新登录"

@@ -1,5 +1,6 @@
 package com.mrl.pixiv.wear.ui.search
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,29 +41,34 @@ import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TextButton
 import androidx.wear.compose.material3.TimeText
-import coil3.compose.AsyncImage
+import com.mrl.pixiv.wear.R
 import com.mrl.pixiv.wear.WearApplication
+import com.mrl.pixiv.wear.data.SearchTarget
 import com.mrl.pixiv.wear.data.WearIllust
+import com.mrl.pixiv.wear.data.WearSettingsRepository
 import com.mrl.pixiv.wear.data.WearTag
+import com.mrl.pixiv.wear.ui.common.LocalAnimationsEnabled
+import com.mrl.pixiv.wear.ui.common.MorphingIndicator
+import com.mrl.pixiv.wear.ui.common.WearAsyncImage
 import com.mrl.pixiv.wear.ui.home.toUserMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** 搜索排序方式。 */
-enum class SearchSort(val apiValue: String, val displayName: String) {
-    Newest("date_desc", "最新"),
-    Oldest("date_asc", "最旧"),
-    Popular("popular_desc", "热门"),
+enum class SearchSort(val apiValue: String, @StringRes val titleRes: Int) {
+    Newest("date_desc", R.string.search_sort_newest),
+    Oldest("date_asc", R.string.search_sort_oldest),
+    Popular("popular_desc", R.string.search_sort_popular),
 }
 
 /**
@@ -87,6 +94,8 @@ data class SearchUiState(
 class SearchViewModel(
     private val repository: com.mrl.pixiv.wear.data.WearIllustRepository =
         WearApplication.instance.illustRepository,
+    private val settingsRepository: WearSettingsRepository =
+        WearApplication.instance.settingsRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SearchUiState())
@@ -96,6 +105,15 @@ class SearchViewModel(
 
     /** 当前已加载到的偏移量。 */
     private var currentOffset = 0
+
+    /**
+     * 当前搜索范围，搜索时实时读取设置。
+     *
+     * 不缓存成字段：用户可能在设置页改完范围后返回搜索页，
+     * 缓存住旧值会让新设置看起来没生效。
+     */
+    private suspend fun currentSearchTarget(): SearchTarget =
+        settingsRepository.settings.first().searchTarget
 
     init {
         viewModelScope.launch {
@@ -149,7 +167,15 @@ class SearchViewModel(
             errorMessage = null,
         )
         searchJob = viewModelScope.launch {
-            runCatching { repository.searchIllust(keyword, sort = sort.apiValue, offset = 0) }
+            val searchTarget = currentSearchTarget()
+            runCatching {
+                repository.searchIllust(
+                    word = keyword,
+                    sort = sort.apiValue,
+                    searchTarget = searchTarget,
+                    offset = 0,
+                )
+            }
                 .onSuccess { list ->
                     currentOffset = list.size
                     _uiState.value = _uiState.value.copy(
@@ -177,10 +203,17 @@ class SearchViewModel(
         if (keyword.isEmpty()) return
 
         val sort = state.sort
+        val offset = currentOffset
         _uiState.value = state.copy(isLoadingMore = true)
         viewModelScope.launch {
+            val searchTarget = currentSearchTarget()
             runCatching {
-                repository.searchIllust(keyword, sort = sort.apiValue, offset = currentOffset)
+                repository.searchIllust(
+                    word = keyword,
+                    sort = sort.apiValue,
+                    searchTarget = searchTarget,
+                    offset = offset,
+                )
             }
                 .onSuccess { list ->
                     currentOffset += list.size
@@ -285,7 +318,7 @@ fun SearchContent(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Search,
-                                contentDescription = "搜索",
+                                contentDescription = stringResource(R.string.action_search),
                                 modifier = Modifier.size(20.dp),
                             )
                         }
@@ -329,7 +362,7 @@ fun SearchContent(
                                     ),
                                 ) {
                                     Text(
-                                        text = sort.displayName,
+                                        text = stringResource(sort.titleRes),
                                         style = MaterialTheme.typography.labelSmall,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -348,7 +381,10 @@ fun SearchContent(
                             modifier = Modifier.fillMaxWidth(),
                             contentAlignment = Alignment.Center,
                         ) {
-                            CircularProgressIndicator()
+                            MorphingIndicator(
+                                size = 32.dp,
+                                animated = LocalAnimationsEnabled.current,
+                            )
                         }
                     }
                 }
@@ -369,7 +405,7 @@ fun SearchContent(
                 if (!uiState.hasSearched && uiState.trendingTags.isNotEmpty()) {
                     item {
                         Text(
-                            text = "热门标签",
+                            text = stringResource(R.string.search_trending_tags),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(start = 8.dp),
@@ -401,7 +437,10 @@ fun SearchContent(
                             modifier = Modifier.fillMaxWidth(),
                             contentAlignment = Alignment.Center,
                         ) {
-                            CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                            MorphingIndicator(
+                                size = 24.dp,
+                                animated = LocalAnimationsEnabled.current,
+                            )
                         }
                     }
                 }
@@ -457,8 +496,9 @@ private fun SearchInputRow(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // 关键词显示，超出省略
+                val hint = stringResource(R.string.search_hint)
                 Text(
-                    text = keyword.ifEmpty { "关键词" },
+                    text = keyword.ifEmpty { hint },
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -477,7 +517,9 @@ private fun SearchInputRow(
                     } else {
                         Icons.Filled.ExpandMore
                     },
-                    contentDescription = if (sortExpanded) "收起排序" else "展开排序",
+                    contentDescription = stringResource(
+                        if (sortExpanded) R.string.search_collapse_sort else R.string.search_expand_sort,
+                    ),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .size(20.dp)
@@ -559,8 +601,8 @@ private fun ResultCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            AsyncImage(
-                model = illust.thumbnailUrl,
+            WearAsyncImage(
+                url = illust.listThumbnailUrl,
                 contentDescription = illust.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

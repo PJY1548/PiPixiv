@@ -98,6 +98,8 @@ class LoginViewModel(
 
         val code = PkceAuthManager.parseCode(state.input)
         if (code == null) {
+            // 文案同步自 `values/strings.xml` 的 `login_missing_code`，
+            // ViewModel 拿不到资源，只能在此硬编码，修改时需同步两处。
             _uiState.value = state.copy(
                 errorMessage = "这段文字里没有找到 code，请粘贴完整回调地址",
             )

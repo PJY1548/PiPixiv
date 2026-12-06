@@ -17,6 +17,7 @@ import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import com.mrl.pixiv.wear.auth.PkceAuthManager
+import com.mrl.pixiv.wear.data.WearSettings
 import com.mrl.pixiv.wear.ui.HomePagerScreen
 import com.mrl.pixiv.wear.ui.category.CategoryScreen
 import com.mrl.pixiv.wear.ui.detail.DetailScreen
@@ -26,7 +27,9 @@ import com.mrl.pixiv.wear.ui.login.LoginScreen
 import com.mrl.pixiv.wear.ui.login.LoginViewModel
 import com.mrl.pixiv.wear.ui.search.SearchScreen
 import com.mrl.pixiv.wear.ui.search.SearchViewModel
+import com.mrl.pixiv.wear.ui.settings.SettingsScreen
 import com.mrl.pixiv.wear.ui.theme.PiPixivWearTheme
+import com.mrl.pixiv.wear.ui.user.UserScreen
 import kotlinx.coroutines.launch
 
 /**
@@ -42,7 +45,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            PiPixivWearTheme {
+            // 主题色由用户设置决定，所以在最外层读取 DataStore 并下发，
+            // 页面内部不再各自包一层主题，避免双重主题造成配色不一致。
+            val settings by WearApplication.instance.settingsRepository.settings
+                .collectAsStateWithLifecycle(initialValue = WearSettings())
+
+            PiPixivWearTheme(themeColor = settings.themeColor) {
                 WearApp(onOpenUrl = ::openInBrowser)
             }
         }
@@ -62,8 +70,11 @@ class MainActivity : ComponentActivity() {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         }.onFailure {
             // 设备没有可用浏览器时给个明确反馈，避免点了没反应。
-            android.widget.Toast.makeText(this, "未找到可用的浏览器", android.widget.Toast.LENGTH_SHORT)
-                .show()
+            android.widget.Toast.makeText(
+                this,
+                getString(R.string.error_no_browser),
+                android.widget.Toast.LENGTH_SHORT,
+            ).show()
         }
     }
 
@@ -115,6 +126,8 @@ private fun WearApp(
                 onIllustClick = { id -> navController.navigate("detail/$id") },
                 onLoginClick = { navController.navigate("login") },
                 onCategoryClick = { navController.navigate("category") },
+                onUserClick = { userId -> navController.navigate("user/$userId") },
+                onSettingsClick = { navController.navigate("settings") },
             )
         }
 
@@ -181,8 +194,40 @@ private fun WearApp(
                     // 把标签作为搜索词带过去，进入搜索页后自动发起搜索。
                     navController.navigate("search?word=${android.net.Uri.encode(tag)}")
                 },
-                onRelatedClick = { id -> navController.navigate("detail/$id") },
+                onRelatedClick = { id ->
+                    navController.navigate("detail/$id") { openDetail() }
+                },
+                onUserClick = { userId ->
+                    navController.navigate("user/$userId") { openDetail() }
+                },
             )
         }
+
+        composable(
+            route = "user/{userId}",
+            arguments = listOf(navArgument("userId") { type = NavType.LongType }),
+        ) { entry ->
+            val userId = entry.arguments?.getLong("userId") ?: 0L
+            UserScreen(
+                userId = userId,
+                onIllustClick = { id -> navController.navigate("detail/$id") },
+            )
+        }
+
+        composable("settings") {
+            SettingsScreen()
+        }
     }
+}
+
+/**
+ * 连续的详情/画师跳转参数。
+ *
+ * 从详情页点相关推荐或作者时只能 push，不做任何限制的话 A → B → C 会不断叠栈。
+ * 这里用 `launchSingleTop` 避免连点把同一页压两层；
+ * 逐级退回的行为由 `SwipeDismissableNavHost` 的系统返回自然实现 ——
+ * 每个详情页是独立目的页，返回就是上一页。
+ */
+private fun androidx.navigation.NavOptionsBuilder.openDetail() {
+    launchSingleTop = true
 }
