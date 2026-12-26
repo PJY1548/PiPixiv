@@ -1,5 +1,6 @@
 package com.mrl.pixiv.wear
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -27,10 +28,15 @@ import com.mrl.pixiv.wear.ui.login.LoginScreen
 import com.mrl.pixiv.wear.ui.login.LoginViewModel
 import com.mrl.pixiv.wear.ui.search.SearchScreen
 import com.mrl.pixiv.wear.ui.search.SearchViewModel
+import com.mrl.pixiv.wear.ui.settings.LanguageScreen
 import com.mrl.pixiv.wear.ui.settings.SettingsScreen
+import com.mrl.pixiv.wear.ui.settings.ThemeScreen
 import com.mrl.pixiv.wear.ui.theme.PiPixivWearTheme
 import com.mrl.pixiv.wear.ui.user.UserScreen
+import com.mrl.pixiv.wear.util.WearLocale
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 /**
  * 应用唯一 Activity，承载 Compose 导航。
@@ -41,14 +47,45 @@ import kotlinx.coroutines.launch
  */
 class MainActivity : ComponentActivity() {
 
+    /**
+     * 在 API 30~32 上应用用户选择的语言。
+     *
+     * 这些版本没有应用级语言 API，`LocaleManager` 不可用，
+     * 只能在创建上下文时包一层 `Configuration`。
+     * 设置从 DataStore 同步读取 —— 这里在 onCreate 之前执行，
+     * 不能挂起，也不能依赖协程。
+     *
+     * API 33+ 直接返回原 Context，由系统维护语言，
+     * 避免两套机制互相覆盖。
+     */
+    override fun attachBaseContext(newBase: Context) {
+        val language = runCatching {
+            runBlocking {
+                WearApplication.instance.settingsRepository.settings.first().appLanguage
+            }
+        }.getOrDefault("")
+        super.attachBaseContext(WearLocale.wrapContext(newBase, language))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // 先把设置同步读一次，作为主题的初值。
+        //
+        // 之前用 `initialValue = WearSettings()`：它的 themeColor 是默认值（MD3），
+        // 而 DataStore 是异步读的，第一帧必然先渲染一帧 MD3，
+        // 读到真值后才切成用户的自定义色 —— 用户看到的就是那段「先材料取色再变」。
+        // 同步读一次能保证第一帧就是正确颜色，不再闪烁。
+        val initialSettings = runCatching {
+            runBlocking { WearApplication.instance.settingsRepository.settings.first() }
+        }.getOrDefault(WearSettings())
 
         setContent {
             // 主题色由用户设置决定，所以在最外层读取 DataStore 并下发，
             // 页面内部不再各自包一层主题，避免双重主题造成配色不一致。
+            // 初值用上面同步读到的 initialSettings，后续变化仍由 Flow 驱动。
             val settings by WearApplication.instance.settingsRepository.settings
-                .collectAsStateWithLifecycle(initialValue = WearSettings())
+                .collectAsStateWithLifecycle(initialValue = initialSettings)
 
             PiPixivWearTheme(themeColor = settings.themeColor) {
                 WearApp(onOpenUrl = ::openInBrowser)
@@ -215,7 +252,18 @@ private fun WearApp(
         }
 
         composable("settings") {
-            SettingsScreen()
+            SettingsScreen(
+                onOpenTheme = { navController.navigate("theme") },
+                onOpenLanguage = { navController.navigate("language") },
+            )
+        }
+
+        composable("theme") {
+            ThemeScreen()
+        }
+
+        composable("language") {
+            LanguageScreen()
         }
     }
 }

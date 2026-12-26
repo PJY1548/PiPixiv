@@ -50,6 +50,15 @@ class WearApplication : Application(), SingletonImageLoader.Factory {
     lateinit var imageDownloader: WearImageDownloader
         private set
 
+    /**
+     * R18 开关的内存快照。
+     *
+     * 仓库在每次构建请求时同步读取，不能每次都去查 DataStore，
+     * 所以这里用 `@Volatile` 缓存一份，由下面的 collect 持续同步。
+     */
+    @Volatile
+    private var r18Enabled: Boolean = false
+
     override fun onCreate() {
         super.onCreate()
         instance = this
@@ -64,11 +73,20 @@ class WearApplication : Application(), SingletonImageLoader.Factory {
                 // 刷新失败表示 refresh_token 已失效，需要用户重新登录。
                 runCatching { authManager.refreshToken() }.getOrDefault(false)
             },
+            // 只读内存快照，避免在请求构建阶段挂起或重复读流。
+            r18Enabled = { r18Enabled },
         )
 
         // 启动时静默刷新一次令牌，避免首次进入页面等待过期重试。
         appScope.launch {
             runCatching { authManager.refreshToken() }
+        }
+
+        // 持续同步 R18 开关到内存，供仓库同步读取。
+        appScope.launch {
+            settingsRepository.settings.collect { settings ->
+                r18Enabled = settings.r18Enabled
+            }
         }
     }
 
@@ -100,7 +118,13 @@ class WearApplication : Application(), SingletonImageLoader.Factory {
                     .maxSizeBytes(50L * 1024 * 1024)
                     .build()
             }
-            .crossfade(true)
+            // 关闭图片淡入动画。
+            //
+            // 开启时每张图加载完都会跑一段动画，而列表里每屏有十几张图，
+            // 滚动时图片不断进入视口 → 持续触发动画帧（实测空闲时也能把
+            // 帧率推到满帧 60fps），把 UI 线程的帧预算吃光，滚动就卡了。
+            // 手表屏小、图片加载本就快，淡入动画的收益远小于它的代价。
+            .crossfade(false)
             // 手表屏幕最大也就 480px 左右，没必要按原图分辨率解码。
             // 这里只做全局上限兜底；实际解码尺寸由设置里的画质档位在请求侧控制。
             .maxBitmapSize(Size(1024, 1024))

@@ -4,6 +4,7 @@ import com.mrl.pixiv.common.data.Constants
 import com.mrl.pixiv.wear.network.WearApiClient
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
@@ -28,6 +29,14 @@ import kotlinx.serialization.json.JsonObject
 class WearIllustRepository(
     private val tokenStore: WearTokenStore,
     private val onTokenExpired: suspend () -> Boolean,
+    /**
+     * 读取「是否请求 R18 内容」的同步快照。
+     *
+     * 用同步 lambda 而不是 suspend 读 DataStore：这里在每次构建请求时调用，
+     * 挂起读取会把简单的参数拼接变成协程切换，且同一页多个请求会重复读流。
+     * 由 `WearApplication` 在启动时把设置缓存进 `@Volatile` 字段，这里只读缓存。
+     */
+    private val r18Enabled: () -> Boolean = { false },
 ) {
     private val client: HttpClient by lazy {
         WearApiClient.createAppApi { tokenStore.currentAccessToken() }
@@ -46,7 +55,7 @@ class WearIllustRepository(
      */
     suspend fun getRecommend(offset: Int = 0): List<WearIllust> = withTokenRetry {
         client.get("v1/illust/recommended") {
-            parameter("filter", "for_android")
+            applyContentFilter()
             parameter("include_ranking_label", "true")
             parameter("offset", offset)
         }.requireSuccess().body<WearIllustListResponse>().illusts
@@ -63,7 +72,7 @@ class WearIllustRepository(
                 HomeCategory.Recommend -> getRecommendDirect(offset)
 
                 HomeCategory.New -> client.get("v1/illust/new") {
-                    parameter("filter", "for_android")
+                    applyContentFilter()
                     parameter("offset", offset)
                 }.requireSuccess().body<WearIllustListResponse>().illusts
                     // 新作接口没有 medium 尺寸，补上用于列表的缩略图。
@@ -76,7 +85,7 @@ class WearIllustRepository(
                     .map { it.copy(imageUrls = it.imageUrls.withListFallback(it.metaPages)) }
 
                 HomeCategory.Manga -> client.get("v1/manga/recommended") {
-                    parameter("filter", "for_android")
+                    applyContentFilter()
                     parameter("offset", offset)
                 }.requireSuccess().body<WearIllustListResponse>().illusts
 
@@ -90,7 +99,7 @@ class WearIllustRepository(
 
     private suspend fun getRecommendDirect(offset: Int): List<WearIllust> = client
         .get("v1/illust/recommended") {
-            parameter("filter", "for_android")
+            applyContentFilter()
             parameter("include_ranking_label", "true")
             parameter("offset", offset)
         }.requireSuccess().body<WearIllustListResponse>().illusts
@@ -99,7 +108,7 @@ class WearIllustRepository(
     private suspend fun getRankingDirect(mode: String, offset: Int): List<WearIllust> = client
         .get("v1/illust/ranking") {
             parameter("mode", mode)
-            parameter("filter", "for_android")
+            applyContentFilter()
             parameter("offset", offset)
         }.requireSuccess().body<WearIllustListResponse>().illusts
         .map { it.copy(imageUrls = it.imageUrls.withListFallback(it.metaPages)) }
@@ -122,7 +131,7 @@ class WearIllustRepository(
             parameter("word", word)
             parameter("sort", sort)
             parameter("search_target", searchTarget.apiValue)
-            parameter("filter", "for_android")
+            applyContentFilter()
             parameter("offset", offset)
         }.requireSuccess().body<WearIllustListResponse>().illusts
             .map { it.copy(imageUrls = it.imageUrls.withListFallback(it.metaPages)) }
@@ -134,7 +143,7 @@ class WearIllustRepository(
             client.get("v1/search/illust") {
                 parameter("word", tag)
                 parameter("search_target", "exact_match_for_tags")
-                parameter("filter", "for_android")
+                applyContentFilter()
                 parameter("offset", offset)
             }.requireSuccess().body<WearIllustListResponse>().illusts
         }
@@ -142,7 +151,7 @@ class WearIllustRepository(
     /** 获取热门标签列表。 */
     suspend fun getTrendingTags(): List<WearTag> = withTokenRetry {
         client.get("v1/trending-tags/illust") {
-            parameter("filter", "for_android")
+            applyContentFilter()
         }.requireSuccess().body<WearTrendingTagsResponse>().trendTags
             .map { WearTag(name = it.tag, translatedName = it.translatedName) }
     }
@@ -151,7 +160,7 @@ class WearIllustRepository(
     suspend fun getRelated(illustId: Long): List<WearIllust> = withTokenRetry {
         client.get("v2/illust/related") {
             parameter("illust_id", illustId)
-            parameter("filter", "for_android")
+            applyContentFilter()
         }.requireSuccess().body<WearIllustListResponse>().illusts
             .map { it.copy(imageUrls = it.imageUrls.withListFallback(it.metaPages)) }
     }
@@ -160,7 +169,7 @@ class WearIllustRepository(
     suspend fun getDetail(illustId: Long): WearIllust = withTokenRetry {
         client.get("v1/illust/detail") {
             parameter("illust_id", illustId)
-            parameter("filter", "for_android")
+            applyContentFilter()
         }.requireSuccess().body<WearIllustDetailResponse>().illust
     }
 
@@ -181,7 +190,7 @@ class WearIllustRepository(
         client.get("v1/user/bookmarks/illust") {
             parameter("user_id", userId)
             parameter("restrict", restrict)
-            parameter("filter", "for_android")
+            applyContentFilter()
             maxBookmarkId?.let { parameter("max_bookmark_id", it) }
         }.requireSuccess().body<WearIllustListResponse>()
     }
@@ -195,7 +204,7 @@ class WearIllustRepository(
         client.get("v1/user/illusts") {
             parameter("user_id", userId)
             parameter("type", "illust")
-            parameter("filter", "for_android")
+            applyContentFilter()
             parameter("offset", offset)
         }.requireSuccess().body<WearIllustListResponse>().illusts
             .map { it.copy(imageUrls = it.imageUrls.withListFallback(it.metaPages)) }
@@ -209,7 +218,7 @@ class WearIllustRepository(
     suspend fun getRanking(mode: String, offset: Int = 0): List<WearIllust> = withTokenRetry {
         client.get("v1/illust/ranking") {
             parameter("mode", mode)
-            parameter("filter", "for_android")
+            applyContentFilter()
             parameter("offset", offset)
         }.requireSuccess().body<WearIllustListResponse>().illusts
             .map { it.copy(imageUrls = it.imageUrls.withListFallback(it.metaPages)) }
@@ -257,8 +266,25 @@ class WearIllustRepository(
         val userId = tokenStore.currentUserIdOrMe()
         client.get("v2/user/detail") {
             parameter("user_id", userId)
-            parameter("filter", "for_android")
+            applyContentFilter()
         }.requireSuccess().body<WearUserDetail>()
+    }
+
+    /**
+     * 给列表请求加上内容过滤参数。
+     *
+     * Pixiv App API 靠 `filter` 决定是否过滤 R18：
+     * - `for_android`：过滤（安全）
+     * - `for_ios`：不过滤
+     *
+     * 抽成扩展是为了让 10 处列表请求共用一份映射，
+     * 新增接口时不会漏接开关，也不会把映射写反。
+     *
+     * 注意：这个参数只决定「是否请求」R18 内容。
+     * 能否真的看到，还取决于账号在 Pixiv 网页端是否开启了 R-18 閲覧設定。
+     */
+    private fun HttpRequestBuilder.applyContentFilter() {
+        parameter("filter", if (r18Enabled()) "for_ios" else "for_android")
     }
 
     /**

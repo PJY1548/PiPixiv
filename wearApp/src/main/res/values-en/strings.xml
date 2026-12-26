@@ -62,7 +62,7 @@
     <string name="search_sort_popular">Popular</string>
     <string name="search_expand_sort">Expand sorting</string>
     <string name="search_collapse_sort">Collapse sorting</string>
-    <string name="search_target">Search scope</string>
+    <string name="search_target">Keyword</string>
     <string name="search_target_tags">Tags only</string>
     <string name="search_target_title_caption">Title &amp; caption</string>
     <string name="search_target_keyword">All fields</string>
@@ -75,29 +75,58 @@
 
     <!-- Profile -->
     <string name="profile_title">Me</string>
-    <string name="profile_clear_cache">Clear image cache</string>
-    <string name="profile_cache_cleared">Cleared %1$s MB</string>
-    <string name="profile_cache_empty">Cache is already empty</string>
+    <string name="settings_section_storage">Storage</string>
+    <string name="settings_clear_cache">Clear image cache</string>
+    <string name="settings_cache_cleared">Cleared %1$s MB</string>
+    <string name="settings_cache_empty">Cache is already empty</string>
 
     <!-- Artist page -->
     <string name="user_no_illusts">No works yet</string>
 
     <!-- Settings -->
-    <string name="settings_title">Settings (beta)</string>
+    <string name="settings_title">Settings</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_theme_color">Theme color</string>
-    <string name="theme_default">Default</string>
-    <string name="theme_dynamic">System</string>
-    <string name="theme_pixiv">Pixiv blue</string>
-    <string name="theme_orange">Orange</string>
-    <string name="theme_pink">Magenta</string>
-    <string name="theme_purple">Purple</string>
+    <string name="settings_language">Language</string>
+    <string name="theme_screen_title">Theme color</string>
+    <string name="theme_default_md3">Default</string>
+    <string name="theme_default_md3_hint">Material You colors</string>
+    <string name="theme_custom_color">Apply custom color</string>
+    <string name="theme_custom_hint">e.g. #4FC3F7</string>
+    <string name="theme_custom_invalid">Enter a 6-digit hex color</string>
+
+    <!-- 21 preset color names, ordered by hue -->
+    <string name="theme_preset_red">Red</string>
+    <string name="theme_preset_rose">Rose</string>
+    <string name="theme_preset_pink">Pink</string>
+    <string name="theme_preset_orange">Orange</string>
+    <string name="theme_preset_amber">Amber</string>
+    <string name="theme_preset_yellow">Yellow</string>
+    <string name="theme_preset_lime">Lime</string>
+    <string name="theme_preset_green">Green</string>
+    <string name="theme_preset_emerald">Emerald</string>
+    <string name="theme_preset_teal">Teal</string>
+    <string name="theme_preset_cyan">Cyan</string>
+    <string name="theme_preset_sky">Sky</string>
+    <string name="theme_preset_blue">Blue</string>
+    <string name="theme_preset_indigo">Indigo</string>
+    <string name="theme_preset_violet">Violet</string>
+    <string name="theme_preset_purple">Purple</string>
+    <string name="theme_preset_fuchsia">Fuchsia</string>
+    <string name="theme_preset_magenta">Magenta</string>
+    <string name="theme_preset_brown">Brown</string>
+    <string name="theme_preset_blue_grey">Blue grey</string>
+    <string name="theme_preset_grey">Silver</string>
+
+    <!-- Language -->
+    <string name="language_screen_title">Language</string>
+    <string name="language_follow_system">Follow system</string>
     <string name="settings_section_image">Images</string>
     <string name="settings_image_quality">Quality</string>
     <string name="settings_quality_low">Low</string>
     <string name="settings_quality_medium">Medium</string>
     <string name="settings_quality_high">High</string>
-    <string name="settings_section_search">Search</string>
+    <string name="settings_section_search">Search scope</string>
     <string name="settings_section_display">Display</string>
     <string name="settings_show_stats">Show view/bookmark counts</string>
     <string name="settings_section_bookmark">Bookmarks</string>
@@ -107,7 +136,9 @@
     <string name="settings_section_animation">Motion</string>
     <string name="settings_animations">Enable motion</string>
 
-    <!-- Tile -->
-    <string name="tile_recommend_label">Today\'s pick</string>
-    <string name="tile_open_app">Open app</string>
+    <!-- Content -->
+    <string name="settings_section_content">Content</string>
+    <string name="settings_r18">Show R18 content</string>
+    <string name="settings_r18_hint">Account must have R-18 enabled</string>
+
 </resources>

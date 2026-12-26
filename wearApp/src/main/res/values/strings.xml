@@ -63,7 +63,7 @@
     <string name="search_sort_popular">热门</string>
     <string name="search_expand_sort">展开排序</string>
     <string name="search_collapse_sort">收起排序</string>
-    <string name="search_target">搜索范围</string>
+    <string name="search_target">关键词</string>
     <string name="search_target_tags">只搜标签</string>
     <string name="search_target_title_caption">搜标题和简介</string>
     <string name="search_target_keyword">全字段</string>
@@ -76,29 +76,58 @@
 
     <!-- 我的 -->
     <string name="profile_title">我的</string>
-    <string name="profile_clear_cache">清除图片缓存</string>
-    <string name="profile_cache_cleared">已清除 %1$s MB</string>
-    <string name="profile_cache_empty">缓存已是空的</string>
+    <string name="settings_section_storage">存储</string>
+    <string name="settings_clear_cache">清除图片缓存</string>
+    <string name="settings_cache_cleared">已清除 %1$s MB</string>
+    <string name="settings_cache_empty">缓存已是空的</string>
 
     <!-- 画师主页 -->
     <string name="user_no_illusts">暂无作品</string>
 
     <!-- 设置 -->
-    <string name="settings_title">设置 (beta)</string>
+    <string name="settings_title">设置</string>
     <string name="settings_section_appearance">外观</string>
     <string name="settings_theme_color">主题色</string>
-    <string name="theme_default">默认</string>
-    <string name="theme_dynamic">跟随系统</string>
-    <string name="theme_pixiv">Pixiv 蓝</string>
-    <string name="theme_orange">橙</string>
-    <string name="theme_pink">洋红</string>
-    <string name="theme_purple">紫</string>
+    <string name="settings_language">语言</string>
+    <string name="theme_screen_title">主题色</string>
+    <string name="theme_default_md3">默认</string>
+    <string name="theme_default_md3_hint">Material You 配色</string>
+    <string name="theme_custom_color">应用自定义颜色</string>
+    <string name="theme_custom_hint">例如 #4FC3F7</string>
+    <string name="theme_custom_invalid">请输入 6 位十六进制颜色</string>
+
+    <!-- 21 个预设色名，按色相排序 -->
+    <string name="theme_preset_red">红</string>
+    <string name="theme_preset_rose">玫红</string>
+    <string name="theme_preset_pink">粉</string>
+    <string name="theme_preset_orange">橙</string>
+    <string name="theme_preset_amber">琥珀</string>
+    <string name="theme_preset_yellow">黄</string>
+    <string name="theme_preset_lime">柠檬绿</string>
+    <string name="theme_preset_green">草绿</string>
+    <string name="theme_preset_emerald">翠绿</string>
+    <string name="theme_preset_teal">青绿</string>
+    <string name="theme_preset_cyan">青</string>
+    <string name="theme_preset_sky">天蓝</string>
+    <string name="theme_preset_blue">蓝</string>
+    <string name="theme_preset_indigo">靖蓝</string>
+    <string name="theme_preset_violet">紫罗兰</string>
+    <string name="theme_preset_purple">紫</string>
+    <string name="theme_preset_fuchsia">紫红</string>
+    <string name="theme_preset_magenta">洋红</string>
+    <string name="theme_preset_brown">棕</string>
+    <string name="theme_preset_blue_grey">蓝灰</string>
+    <string name="theme_preset_grey">银灰</string>
+
+    <!-- 语言 -->
+    <string name="language_screen_title">语言</string>
+    <string name="language_follow_system">跟随系统</string>
     <string name="settings_section_image">图片</string>
     <string name="settings_image_quality">画质</string>
     <string name="settings_quality_low">低</string>
     <string name="settings_quality_medium">中</string>
     <string name="settings_quality_high">高</string>
-    <string name="settings_section_search">搜索</string>
+    <string name="settings_section_search">搜索范围</string>
     <string name="settings_section_display">显示</string>
     <string name="settings_show_stats">显示浏览/收藏数</string>
     <string name="settings_section_bookmark">收藏</string>
@@ -108,7 +137,9 @@
     <string name="settings_section_animation">动效</string>
     <string name="settings_animations">启用动效</string>
 
-    <!-- 磁贴 -->
-    <string name="tile_recommend_label">今日推荐</string>
-    <string name="tile_open_app">打开应用</string>
+    <!-- 内容 -->
+    <string name="settings_section_content">内容</string>
+    <string name="settings_r18">显示 R18 内容</string>
+    <string name="settings_r18_hint">需账户已开启 R-18</string>
+
 </resources>
