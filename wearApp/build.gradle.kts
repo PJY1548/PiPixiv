@@ -39,6 +39,10 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            // release 用本地 debug 密钥签名（测试签名）。
+            // 手表端不走 Google Play 分发，用 debug 密钥能让 release 包直接
+            // 装到已在开发机上安装的 app 上（两者签名一致才不会冲突）。
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
@@ -78,9 +82,6 @@ dependencies {
     implementation(libs.compose.material.icons.extended)
     // 页面导航与 ViewModel 绑定
     implementation(libs.androidx.navigation.compose)
-    // Tiles 磁贴：「今日推荐」无需进入应用就能浏览。
-    implementation(libs.wear.tiles.lib)
-    implementation(libs.wear.protolayout.material3.lib)
     // 预览与布局检查工具，仅 debug 构建包含。
     debugImplementation(libs.compose.ui.tooling)
 
