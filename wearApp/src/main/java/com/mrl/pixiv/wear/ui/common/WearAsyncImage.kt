@@ -62,6 +62,18 @@ fun WearAsyncImage(
     val context = LocalContext.current
     val requestSize = sizeOverride ?: LocalImageQuality.current.size
 
+    // 记住请求对象。
+    //
+    // 每次重组都新建 ImageRequest 时，Coil 拿到的 model 就不是同一实例，
+    // 会重新走一遍相等性比对与 request 解析。列表滚动时每帧都有十几张图被重组，
+    // 这部分分摊下来很可观；记住后 model 不变，Coil 能直接命中缓存。
+    val request = remember(url, requestSize) {
+        ImageRequest.Builder(context)
+            .data(url)
+            .size(requestSize)
+            .build()
+    }
+
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         if (url.isEmpty()) {
             ImagePlaceholder()
@@ -69,10 +81,7 @@ fun WearAsyncImage(
         }
 
         AsyncImage(
-            model = ImageRequest.Builder(context)
-                .data(url)
-                .size(requestSize)
-                .build(),
+            model = request,
             contentDescription = contentDescription,
             contentScale = contentScale,
             modifier = Modifier.matchParentSize(),

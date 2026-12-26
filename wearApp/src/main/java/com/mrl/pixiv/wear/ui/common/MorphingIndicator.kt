@@ -4,10 +4,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -21,6 +19,7 @@ import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.MaterialTheme
+import kotlinx.coroutines.isActive
 
 /**
  * 单段变形的时长（毫秒）。四个方向拼成一个完整循环。
@@ -108,19 +107,32 @@ fun MorphingIndicator(
 
     // Path 复用，每帧 reset 后重写，避免动画期间持续分配对象。
     val path = remember { Path() }
-    var elapsedMillis by remember { mutableFloatStateOf(0f) }
+
+    // 用 State 而不是 `var elapsedMillis by mutableFloatStateOf(0f)`，
+    // 并且**不在组合阶段读值**：动画每帧都写这个 State，
+    // 一旦在组合作用域里读它，就会每帧触发一次完整重组（含布局）。
+    // 把读取放到 Canvas 的 draw 闭包里，就只触发重绘。
+    val elapsedState = remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(Unit) {
         var last = 0L
-        while (true) {
+        while (isActive) {
             withFrameNanos { now ->
-                if (last != 0L) elapsedMillis += (now - last) / 1_000_000f
+                if (last != 0L) {
+                    // 取模，避免长时间运行后浮点精度耗尽，
+                    // 同时防止数值无限增长。
+                    var next = elapsedState.floatValue + (now - last) / 1_000_000f
+                    next %= (SEGMENT_MILLIS * 4f)
+                    elapsedState.floatValue = next
+                }
                 last = now
             }
         }
     }
 
     Canvas(modifier = modifier.size(size)) {
+        // 只在这里读时间：此时处于绘制阶段，读 State 只会让这一帧重绘。
+        val elapsedMillis = elapsedState.floatValue
         val cycle = morphs.size * SEGMENT_MILLIS
         val position = (elapsedMillis % cycle) / SEGMENT_MILLIS
         val index = position.toInt().coerceIn(0, morphs.lastIndex)

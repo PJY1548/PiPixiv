@@ -4,10 +4,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -15,6 +13,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.MaterialTheme
+import kotlinx.coroutines.isActive
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -73,14 +72,22 @@ fun WavyProgressIndicator(
     val color = MaterialTheme.colorScheme.primary
 
     // 相位表示「转了多少圈」，只保留小数部分。
-    var phase by remember { mutableFloatStateOf(0f) }
+    //
+    // 用 State 而不是 `var phase by mutableStateOf(0f)`，并且**不在组合阶段读值**：
+    // 动画每帧都写这个 State，一旦在组合作用域里读它，就会每帧触发一次完整重组。
+    // 把读取放到 Canvas 的 draw 闭包里，就只触发重绘（跳过组合与布局），
+    // 这是无限循环动画必须遵守的写法。
+    val phaseState = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) {
         var lastFrame = 0L
-        while (true) {
+        while (isActive) {
             withFrameNanos { now ->
                 if (lastFrame != 0L) {
-                    phase += (now - lastFrame) / 1_000_000_000f * ROTATIONS_PER_SECOND
-                    phase %= 1f
+                    var next = phaseState.floatValue +
+                        (now - lastFrame) / 1_000_000_000f * ROTATIONS_PER_SECOND
+                    // 取模，避免长时间运行后浮点精度耗尽导致运动失真。
+                    next %= 1f
+                    phaseState.floatValue = next
                 }
                 lastFrame = now
             }
@@ -88,6 +95,8 @@ fun WavyProgressIndicator(
     }
 
     Canvas(modifier = modifier.size(size)) {
+        // 只在这里读相位：此时处于绘制阶段，读 State 只会让这一帧重绘。
+        val phase = phaseState.floatValue
         val availableRadius = this.size.minDimension / 2f
         val orbitRadius = availableRadius * ORBIT_RADIUS_RATIO
         // 以最大那个球算基准半径，保证任何时刻都不会超出画布。
