@@ -24,26 +24,38 @@ fun PiPixivWearTheme(
     content: @Composable () -> Unit,
 ) {
     val colorScheme = when (themeColor) {
-        ThemeColor.DynamicSystem -> {
+        // 默认：MD3 配色。
+        // dynamicColorScheme 自身就会在能力不可用时返回 null
+        // （内部检查 isDynamicColorSchemeEnabled），所以不需要额外探测设备能力。
+        ThemeColor.Default -> {
             val context = LocalContext.current
-            // 动态取色依赖系统导出的 system_* 颜色资源。
-            // 部分厂商（典型如三星 One UI Watch）不导出这套资源，
-            // dynamicColorScheme 会返回一个灰阶兜底，看着就像“没生效”。
-            // 因此这里额外校验主色是否真的有色彩倾向，灰阶则回退到品牌蓝。
-            runCatching { dynamicColorScheme(context) }
-                .getOrNull()
-                ?.takeIf { it.primary.isChromatic() }
-                ?: colorSchemeFor(PixivBlue)
+            runCatching { dynamicColorScheme(context) }.getOrNull() ?: ColorScheme()
         }
 
-        ThemeColor.Default -> colorSchemeFor(PixivBlue)
-        ThemeColor.Pixiv -> colorSchemeFor(PixivBlue)
-        ThemeColor.Orange -> colorSchemeFor(Color(0xFFFE7F08))
-        ThemeColor.Pink -> colorSchemeFor(Color(0xFFFA0A84))
-        ThemeColor.Purple -> colorSchemeFor(Color(0xFF9A33FA))
+        // 预设与自定义色统一走主色推导，非法 HEX 已在 resolvePrimaryColor 里兜底。
+        is ThemeColor.Preset, is ThemeColor.Custom ->
+            colorSchemeFor(themeColor.resolvePrimaryColor())
     }
 
     MaterialTheme(colorScheme = colorScheme, content = content)
+}
+
+/**
+ * 把主题色选项解成具体的主色值。
+ *
+ * [ThemeColor.Default] 不在这里处理（它由 MD3 / 系统取色决定），
+ * 调用方应只对预设与自定义色使用本函数。
+ *
+ * 自定义色的 HEX 若非法（脏数据、旧版写入）则回退品牌蓝，
+ * 而不是把整个界面染成透明或黑色。
+ */
+private fun ThemeColor.resolvePrimaryColor(): Color = when (this) {
+    is ThemeColor.Preset -> Color(argb)
+    // 这里的兜底与 ThemeColor.fromKey 的校验形成双保险：
+    // 前者防脏数据，后者防新代码绕过 fromKey 直接构造 Custom。
+    is ThemeColor.Custom -> argbOrNull?.let { Color(it) } ?: PixivBlue
+    // Default 没有固定主色，这里只用于设置页右侧小色点的回显。
+    ThemeColor.Default -> PixivBlue
 }
 
 /**
@@ -76,19 +88,6 @@ private fun colorSchemeFor(primary: Color): ColorScheme = ColorScheme(
     onSurface = Color.White,
     onSurfaceVariant = Color(0xFFC4C4C4),
 )
-
-/**
- * 颜色是否有明显的色彩倾向。
- *
- * 用最大与最小通道值的差作为“彩度”粗略判据：灰阶配色的差值接近 0，
- * 任何有辨识度的主题色都会明显大于 0.05。
- * 这里不引入 HSV 转换是有意为之：只在主题解析时算一次，不值得多一层依赖。
- */
-private fun Color.isChromatic(): Boolean {
-    val max = maxOf(red, green, blue)
-    val min = minOf(red, green, blue)
-    return (max - min) > 0.05f
-}
 
 /** 与黑色混合，用于生成更暗的容器色。 */
 private fun Color.blendWithBlack(ratio: Float): Color = Color(
